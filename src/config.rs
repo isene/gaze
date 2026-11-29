@@ -83,7 +83,7 @@ impl Default for Config {
             terminal: "glass --".into(),
             editor: "scribe".into(),
             mail: "kastrup --draft".into(),
-            freeze: 300,
+            freeze: 60,
         }
     }
 }
@@ -133,7 +133,7 @@ editor: scribe
 mail: kastrup --draft
 # Pages stop running when the window has been off screen this many seconds,
 # unless a tab plays sound, and go on the moment it is back. 0 lets them run.
-freeze: 300
+freeze: 60
 # Tab groups that always exist, with a colour name or #rrggbb:
 # groups:
 #   - {name: Work, color: '#5faf87'}
