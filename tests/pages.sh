@@ -301,6 +301,19 @@ start "a closed tab keeps its history" "$URL/article" "The Article" && {
     check "and forward again" wait_for title_is next
 }; stop
 
+# The mouse over links redraws the status line. The window title stays
+# as it is: each new one wakes every program that shows it, such as a
+# status bar, and the X server.
+start "the window title" "$URL/article" "The Article" && {
+    xprop -spy -id "$W" _NET_WM_NAME > "$T/titles" 2>/dev/null & SPY=$!
+    sleep 0.5
+    for y in 40 80 120 160 200 240 280 320 40 80 120 160; do
+        xdotool mousemove --window "$W" 120 $y; sleep 0.15
+    done
+    sleep 0.3; kill $SPY
+    check "moving the mouse over the page sets no new title" [ "$(wc -l < "$T/titles")" -le 1 ]
+}; stop
+
 if [ $FAILED = 0 ]; then echo "all passed"; else echo "$FAILED failed"; fi
 [ -n "$KEEP" ] && echo "kept: $T"
 exit $FAILED

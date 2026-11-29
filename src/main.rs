@@ -1306,7 +1306,11 @@ fn refresh(shared: &Shared) {
     a.ui.tabbar.set_markup(&bar);
     a.ui.status.set_markup(&left);
     a.ui.right.set_text(&right);
-    a.ui.window.set_title(Some(&title));
+    // Each new title wakes every program that shows it (a status bar) and
+    // the X server, and this runs on every move of the mouse over a link.
+    if a.ui.window.title().is_none_or(|t| t.as_str() != title) {
+        a.ui.window.set_title(Some(&title));
+    }
 }
 
 /// The right end of the status bar: the link under the mouse, or the
