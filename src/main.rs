@@ -124,6 +124,11 @@ fn with_app<R>(f: impl FnOnce(&Shared) -> R) -> Option<R> {
 }
 
 fn main() {
+    // WebKit starts a thread that reads the memory use every 5 s, all day:
+    // 0.64 mW, most of what gaze costs at rest. Off, unless the user set it.
+    if std::env::var_os("WEBKIT_DISABLE_MEMORY_PRESSURE_MONITOR").is_none() {
+        std::env::set_var("WEBKIT_DISABLE_MEMORY_PRESSURE_MONITOR", "1");
+    }
     // --version and --help answer here, before anything starts. Passed on,
     // they would reach the gaze already running and open as a search.
     if let Some(a) = std::env::args().nth(1) {
