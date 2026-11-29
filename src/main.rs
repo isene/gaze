@@ -1319,15 +1319,17 @@ fn refresh(shared: &Shared) {
 }
 
 /// The right end of the status bar: the link under the mouse, or the
-/// address with how far it has loaded or how far down the reader is.
+/// address with how far it has loaded or how far down the reader is,
+/// then a moon when dark pages are on for this site and a sun when off.
 fn right_label(a: &App) -> String {
     let tab = a.tabs.current();
+    let uri = tab.map(|t| t.uri.as_str()).unwrap_or("");
     let progress = current_view(a).map(|v| v.estimated_load_progress()).unwrap_or(1.0);
-    right_text(&a.hover, progress, tab.map(|t| t.uri.as_str()).unwrap_or(""), tab.and_then(|t| t.scrolled))
+    right_text(&a.hover, progress, uri, tab.and_then(|t| t.scrolled), dark_here(a, uri))
 }
 
-fn right_text(hover: &str, progress: f64, uri: &str, scrolled: Option<u8>) -> String {
-    if !hover.is_empty() {
+fn right_text(hover: &str, progress: f64, uri: &str, scrolled: Option<u8>, dark: bool) -> String {
+    let text = if !hover.is_empty() {
         hover.to_string()
     } else if progress < 1.0 {
         format!("{:.0}%  {}", progress * 100.0, uri)
@@ -1335,8 +1337,13 @@ fn right_text(hover: &str, progress: f64, uri: &str, scrolled: Option<u8>) -> St
         format!("{uri}  {p}%")
     } else {
         uri.to_string()
-    }
+    };
+    format!("{text}  {}", if dark { DARK_MARK } else { LIGHT_MARK })
 }
+
+/// End the status bar: dark pages on, or off, for the site in view.
+const DARK_MARK: &str = "☾";
+const LIGHT_MARK: &str = "☀";
 
 /// Stands before the title of a private tab in the tab bar.
 const PRIVATE_MARK: &str = "⊘ ";
@@ -3335,11 +3342,11 @@ mod tests {
 
     #[test]
     fn the_bar_says_how_far_down_the_page_is() {
-        assert_eq!(right_text("", 1.0, "https://a.example/", Some(42)), "https://a.example/  42%");
-        assert_eq!(right_text("", 1.0, "https://a.example/", None), "https://a.example/");
+        assert_eq!(right_text("", 1.0, "https://a.example/", Some(42), false), "https://a.example/  42%  ☀");
+        assert_eq!(right_text("", 1.0, "https://a.example/", None, true), "https://a.example/  ☾");
         // Loading and a link under the mouse come first.
-        assert_eq!(right_text("", 0.5, "https://a.example/", Some(42)), "50%  https://a.example/");
-        assert_eq!(right_text("https://b.example/", 1.0, "https://a.example/", Some(42)), "https://b.example/");
+        assert_eq!(right_text("", 0.5, "https://a.example/", Some(42), false), "50%  https://a.example/  ☀");
+        assert_eq!(right_text("https://b.example/", 1.0, "https://a.example/", Some(42), true), "https://b.example/  ☾");
     }
 
     fn pdf_name(title: &str, uri: &str) -> String { page_name(title, uri, "pdf") }
