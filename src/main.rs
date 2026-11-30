@@ -602,6 +602,10 @@ fn make_view(shared: &Shared, id: u64, related: Option<&WebView>) -> WebView {
     view.set_vexpand(true);
     view.set_hexpand(true);
     view.set_zoom_level(zoom);
+    {
+        let a = shared.borrow();
+        if let Some(t) = a.tabs.tabs.iter().find(|t| t.id == id) { fit_base(&a, &view, &t.uri); }
+    }
 
     // A page asking for the microphone or the camera. Answering is not
     // optional: an unanswered request leaves the page waiting for ever,
@@ -640,6 +644,12 @@ fn make_view(shared: &Shared, id: u64, related: Option<&WebView>) -> WebView {
                         a.tabs.tabs[i].place = None;
                     }
                     drop(a);
+                    if let Some(u) = v.uri() { fit_base(&s.borrow(), v, &u); }
+                    refresh(&s);
+                }
+                // A redirect may land on another site.
+                LoadEvent::Committed => {
+                    if let Some(u) = v.uri() { fit_base(&s.borrow(), v, &u); }
                     refresh(&s);
                 }
                 LoadEvent::Finished => {
@@ -990,6 +1000,21 @@ fn dark_here(a: &App, uri: &str) -> bool {
     a.dark_sites.get(&site_key(uri)).unwrap_or(a.cfg.dark)
 }
 
+/// What a view shows before its page paints: the grey of the bars where
+/// dark pages are on for the site, so a new tab does not flash white,
+/// and white where they are off. Set only when it changes.
+fn fit_base(a: &App, view: &WebView, uri: &str) {
+    let want = if dark_here(a, uri) { gdk::RGBA::new(44.0 / 255.0, 44.0 / 255.0, 44.0 / 255.0, 1.0) } else { gdk::RGBA::WHITE };
+    if view.background_color() != want { view.set_background_color(&want); }
+}
+
+/// The same for every open view, after a dark-pages setting changed.
+fn fit_bases(a: &App) {
+    for (id, v) in &a.views {
+        if let Some(t) = a.tabs.tabs.iter().find(|t| t.id == *id) { fit_base(a, v, &t.uri); }
+    }
+}
+
 /// The dark script with the site list and the default in front of it.
 fn dark_source(a: &App) -> String {
     let filed: serde_json::Map<String, serde_json::Value> = a.dark_sites.sites.iter()
@@ -1061,6 +1086,7 @@ fn toggle_dark(shared: &Shared) {
         }
     }
     if let Some(v) = here { run_js(&v, if on { &source } else { js::UNDARK }); }
+    fit_bases(&shared.borrow());
     set_message(shared, &format!("Dark pages {} for {}", if on { "on" } else { "off" }, site));
 }
 
@@ -2498,6 +2524,7 @@ fn run_command(shared: &Shared, line: &str) {
         "mic" => toggle_mic(shared),
         "dark-default" => {
             let on = { let mut a = shared.borrow_mut(); a.cfg.dark = !a.cfg.dark; a.cfg.dark };
+            fit_bases(&shared.borrow());
             prefer_dark(on);
             config::save_dark(on);
             set_message(shared, &format!("Dark pages {} by default; the sites you set keep theirs", if on { "on" } else { "off" }));

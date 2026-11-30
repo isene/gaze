@@ -140,6 +140,8 @@ On by default; `dark: false` in the config turns it off.
 
 The right end of the status bar shows ☾ while dark pages are on for the site in view, and ☀ while they are off.
 
+While a page loads, its tab is grey where dark pages are on, so it does not flash white before the page shows.
+
 Every site is asked for its dark style first, the way a dark desktop asks. A site that has one uses its own colours. A site with none is turned around instead. The page is inverted and the hues turned back, then pictures and video are inverted a second time. Text goes light on dark, blue links stay blue, photos keep their colours.
 
 A picture set as an element's background is no `<img>`. CSS cannot ask for one, so gaze looks for them as the page settles. A box big enough to hold a picture is turned back. A small one is an icon, part of the writing, and turns with it. A picture behind the whole page is turned back on its own. What sits on it is then turned once more, so the page stays dark.
