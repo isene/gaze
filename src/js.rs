@@ -579,6 +579,23 @@ pub const DARK: &str = r#"
     '[' + G + ']>*' + TURN +
     each('[' + G + ']>', '') + '{filter:none}' +
     each('[' + P + '] ', '') + '{filter:none}' + '}';
+  // Until the first look the page is kept out of sight on the grey gaze
+  // gives the view, so a light page never shows white before it turns.
+  // The look takes this off and puts the dark sheet on in one step, and
+  // nothing is drawn between the two. Both backgrounds go, or a body's
+  // white would still fill the window.
+  try {
+    const hold = new CSSStyleSheet();
+    hold.replaceSync('@media screen{html,body{background:transparent!important}body{opacity:0!important}}');
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, hold];
+    window.__gazeHold = hold;
+  } catch (e) {}
+  const release = () => {
+    const hold = window.__gazeHold;
+    if (!hold) return;
+    document.adoptedStyleSheets = document.adoptedStyleSheets.filter(x => x !== hold);
+    window.__gazeHold = null;
+  };
   const colour = el => {
     if (!el) return null;
     const m = getComputedStyle(el).backgroundColor.match(/[\d.]+/g);
@@ -644,6 +661,7 @@ pub const DARK: &str = r#"
     window.__gazeDarkSheet = null;
   };
   const apply = () => {
+    release();
     if (!document.body) return;
     const on = light();
     const sheet = document.getElementById('__gaze_dark');
@@ -675,8 +693,11 @@ pub const DARK: &str = r#"
     }
     photos(document.body);
   };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', apply, { once: true });
-  else apply();
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', apply, { once: true });
+    // A script that keeps the page from finishing must not keep it hidden.
+    setTimeout(apply, 2000);
+  } else apply();
   // Pictures that arrive after the page is built get their turn here.
   window.addEventListener('load', apply, { once: true });
 })();
@@ -684,6 +705,8 @@ pub const DARK: &str = r#"
 
 /// Take the dark stylesheet off a page again.
 pub const UNDARK: &str = "{ const s = document.getElementById('__gaze_dark'); if (s) s.remove(); \
+    const hold = window.__gazeHold; \
+    if (hold) { document.adoptedStyleSheets = document.adoptedStyleSheets.filter(x => x !== hold); window.__gazeHold = null; } \
     const made = window.__gazeDarkSheet; \
     if (made) { document.adoptedStyleSheets = document.adoptedStyleSheets.filter(x => x !== made); window.__gazeDarkSheet = null; } \
     document.querySelectorAll('[data-gaze-photo],[data-gaze-backdrop]').forEach(e => { e.removeAttribute('data-gaze-photo'); e.removeAttribute('data-gaze-backdrop'); }); }";

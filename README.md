@@ -140,7 +140,7 @@ On by default; `dark: false` in the config turns it off.
 
 The right end of the status bar shows ☾ while dark pages are on for the site in view, and ☀ while they are off.
 
-While a page loads, its tab is grey where dark pages are on, so it does not flash white before the page shows.
+While a page loads, its tab is grey where dark pages are on. A light page stays hidden on that grey until it has been turned dark (2 seconds at most), so it never flashes white.
 
 Every site is asked for its dark style first, the way a dark desktop asks. A site that has one uses its own colours. A site with none is turned around instead. The page is inverted and the hues turned back, then pictures and video are inverted a second time. Text goes light on dark, blue links stay blue, photos keep their colours.
 
