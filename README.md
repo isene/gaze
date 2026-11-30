@@ -237,6 +237,12 @@ The message at the bottom left can be selected with the mouse. Ctrl-c copies the
 - `~/.gaze/data`, `~/.gaze/cache`: cookies, local storage and the cache, kept by WebKit.
   Cookies are accepted from any site, third parties too: Google's sign-in hands you to YouTube through one, and refusing it ends on YouTube's "oops" page.
 
+## Energy
+
+The energy badge at the top works like the label on a fridge.
+[grade](https://github.com/isene/grade#grades-measured) measured gaze while nobody used the laptop. It used 0.2 mW, which is class A.
+The classes run from A, under 1 mW, to G, over 300 mW.
+
 ## License
 
 Public domain (Unlicense).
