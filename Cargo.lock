@@ -245,7 +245,7 @@ dependencies = [
 
 [[package]]
 name = "gaze"
-version = "0.3.71"
+version = "0.3.72"
 dependencies = [
  "gtk4",
  "javascriptcore6",

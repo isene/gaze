@@ -1,6 +1,6 @@
 [package]
 name = "gaze"
-version = "0.3.71"
+version = "0.3.72"
 edition = "2021"
 description = "Looking out onto the web: a keyboard-driven browser around WebKitGTK"
 license = "Unlicense"

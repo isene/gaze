@@ -22,7 +22,7 @@ use webkit6::{
     AuthenticationRequest, AutoplayPolicy, CookieAcceptPolicy, CookiePersistentStorage, Credential, CredentialPersistence, Download, FileChooserRequest, FindOptions, LoadEvent,
     NavigationPolicyDecision, NetworkSession, PolicyDecisionType, ResponsePolicyDecision, Settings,
     URISchemeRequest, UserContentFilter, UserContentFilterStore, UserContentInjectedFrames,
-    UserContentManager, UserScript, UserScriptInjectionTime, WebContext, WebProcessTerminationReason, WebView, WebViewSessionState, WebsitePolicies,
+    UserContentManager, UserScript, UserScriptInjectionTime, UserStyleLevel, UserStyleSheet, WebContext, WebProcessTerminationReason, WebView, WebViewSessionState, WebsitePolicies,
 };
 
 use vault as passwords;
@@ -577,6 +577,7 @@ fn make_view(shared: &Shared, id: u64, related: Option<&WebView>) -> WebView {
     let session = if private { private_session(shared) } else { shared.borrow().session.clone() };
     let ucm = UserContentManager::new();
     ucm.add_script(&page_script());
+    ucm.add_style_sheet(&play_fix());
     if dark { ucm.add_script(&dark_script(&shared.borrow())); }
     ucm.register_script_message_handler("gaze", None);
     {
@@ -975,6 +976,18 @@ fn on_download(download: &Download, dir: PathBuf) {
 
 fn current_view(a: &App) -> Option<WebView> {
     a.tabs.current().and_then(|t| a.views.get(&t.id)).cloned()
+}
+
+/// Play Console colours its dialogs and cards with CSS `if()`, which this
+/// WebKit cannot read, so the "Switch apps" dialog had no background and
+/// the page showed through it. Declaring the property a colour turns the
+/// value WebKit cannot read into white. On play.google.com alone. It
+/// has to be an author sheet: from a user sheet WebKit ignores @property.
+fn play_fix() -> UserStyleSheet {
+    UserStyleSheet::new(
+        "@property --card-background-color { syntax: '<color>'; inherits: false; initial-value: #fff; }",
+        UserContentInjectedFrames::TopFrame, UserStyleLevel::Author, &["https://play.google.com/*"], &[],
+    )
 }
 
 fn page_script() -> UserScript {
