@@ -26,7 +26,7 @@ pub const DEFAULTS: &[(&str, &str)] = &[
     ("/", "find"), ("n", "find-next"), ("N", "find-prev"),
     ("f", "hint"), ("F", "hint-tab"),
     ("i", "insert"), ("gi", "focus-input"),
-    ("yy", "yank url"), ("yt", "yank title"), ("pp", "paste"), ("PP", "paste-tab"),
+    ("yy", "yank url"), ("yt", "yank title"), ("yY", "hand"), ("pp", "paste"), ("PP", "paste-tab"),
     ("+", "zoom-in"), ("-", "zoom-out"), ("=", "zoom-reset"), ("D", "dark"),
     ("gr", "reader"), ("<Ctrl-p>", "print"), ("<Ctrl-P>", "pdf"), ("<Ctrl-s>", "save"), ("<Alt-m>", "mute"),
     ("J", "tab-next"), ("K", "tab-prev"), ("<Right>", "tab-next"), ("<Left>", "tab-prev"),

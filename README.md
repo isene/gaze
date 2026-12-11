@@ -30,6 +30,7 @@ Press `?` inside gaze for the full list, with the keys as they are bound right n
 | `i`, `gi` | Insert mode (type into the page) / focus the first field. A click on a field enters it too; `Tab` moves to the next field; `Esc` leaves |
 | `Ctrl-g` | In a text field: its text opens in your editor, in a new terminal window, and comes back into the field when you close it (`editor` in the config, `scribe` unless you change it; never a password field) |
 | `yy`, `pp` / `PP` | Copy the URL; open what the clipboard holds here / in a new tab |
+| `yY` | Hand the page over: its text goes to a file only you can read, and the file's path to the clipboard (see Hand a page over) |
 | `t`, `d`, `u` | New tab, close tab, bring back the last closed, with its back and forward history |
 | `T` | New private tab (see Private tabs) |
 | `Left` / `Right`, `J` / `K`, `Alt-1`…`Alt-9` | Previous / next tab, tab by number |
@@ -171,6 +172,14 @@ A page gaze has turned dark is printed in its own light colours. A site that is 
 The file has all that is in the page at that moment. That includes the text its scripts have built and every part that is folded away. Folded `<details>` parts are saved open. Pictures and style sheets are not copied. The file points at the site for them, so they show while you are online.
 
 The page's scripts are left out, and the file forbids scripts. It shows the page as it was and runs nothing when you open it. A part the site fetches only when you click it is in the file once you have opened it on the page.
+
+## Hand a page over
+
+`yY` hands the page in the tab to a program that cannot see the tab, such as a Claude session in a terminal. The page's address, title and text go to a file, and the file's path goes to the clipboard. Paste the path where the page is needed.
+
+The file is in `gaze-hand` under your runtime folder (`$XDG_RUNTIME_DIR`). Only you can read it, and it goes when you log out. Handing the same page over again writes the same file anew.
+
+A page with frames gets a second file beside the first, the whole page as MHTML. A frame's text is not part of the page's own text, and the first file names the second. MHTML is built like a mail, so a mail reader such as Python's `email` gets the text out. Nothing is written until you press `yY`.
 
 ## Search engines
 

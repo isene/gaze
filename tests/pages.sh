@@ -1,6 +1,6 @@
 #!/bin/bash
 # End-to-end test of what gaze does with a page: the reader view, saving
-# a PDF, saving the page as HTML, search engines by keyword, the mark on
+# a PDF, saving the page as HTML, handing a page over, search engines by keyword, the mark on
 # a tab that plays sound, a video page (handed to the player, or shown
 # as a page for its comments), and a closed tab brought back with its history.
 #
@@ -75,6 +75,11 @@ FOLDED = ("<html><head><title>Folded</title><meta http-equiv=refresh content=\"9
   "<script>/* SCRIPTWORD */ document.body.append(\"BUILTWORD\");"
   "document.querySelector(\"my-box\").attachShadow({mode:\"open\"}).innerHTML=\"<p>SHADOWWORD</p>\";</script>"
   "</body></html>")
+# A page with a frame from another site (localhost is not 127.0.0.1 to a
+# browser), and the page in that frame.
+FRAMED = ("<html><head><title>Framed Page</title></head><body><p>OUTERWORD</p>"
+  "<iframe src=\"http://localhost:%s/inner\"></iframe></body></html>" % sys.argv[1])
+INNER = "<html><head><title>inner</title></head><body><p>INNERWORD</p></body></html>"
 # A list with one video, a link to one comment, and a page that starts a
 # silent video by itself and tells the server how that went. The video
 # page is that last page too. It has to be a video element: WebKit lets a
@@ -90,7 +95,7 @@ class H(BaseHTTPRequestHandler):
     def do_GET(self):
         open(sys.argv[2], "a").write(self.path + "\n")
         page = self.path.split("?")[0]
-        b = ARTICLE if page == "/article" else SOUND if page == "/sound" else FOLDED if page == "/folded" else VIDEOS if page == "/videos" else COMMENT if page == "/comment" else CLIP if page in ("/clip", "/watch") else "<html><title>%s</title><body>short</body></html>" % page.strip("/")
+        b = ARTICLE if page == "/article" else SOUND if page == "/sound" else FOLDED if page == "/folded" else FRAMED if page == "/framed" else INNER if page == "/inner" else VIDEOS if page == "/videos" else COMMENT if page == "/comment" else CLIP if page in ("/clip", "/watch") else "<html><title>%s</title><body>short</body></html>" % page.strip("/")
         b = WAV if page == "/silence.wav" else b.encode()
         self.send_response(200)
         self.send_header("Content-Type", "audio/wav" if page == "/silence.wav" else "text/html; charset=utf-8")
@@ -120,6 +125,10 @@ dialog() { xdotool search --onlyvisible --name '^Print$' >/dev/null 2>&1; }
 # The middle of the screen is mostly dark.
 dark_now() { [ "$(import -window root png:- 2>/dev/null | convert - -gravity center -crop 60%x60%+0+0 -format '%[fx:mean<0.35?1:0]' info: 2>/dev/null)" = 1 ]; }
 pdf_has() { pdftotext "$1" - 2>/dev/null | grep -q "$2"; }
+# MHTML breaks long lines in the middle of a word, so read it as mail.
+mhtml_has() { python3 -I -c 'import sys, email
+m = email.message_from_binary_file(open(sys.argv[1], "rb"))
+print("".join(p.get_payload(decode=True).decode("utf-8", "replace") for p in m.walk() if not p.is_multipart()))' "$1" 2>/dev/null | grep -q "$2"; }
 asked() { grep -qxF "$1" "$ASKED"; }
 asked_times() { [ "$(grep -cxF "$2" "$ASKED")" -ge "$1" ]; }
 played() { grep -qxF "$URL$1" "$PLAYED"; }
@@ -233,6 +242,21 @@ start "save as HTML" "$URL/folded" "Folded" && {
     check "nothing in it sends the reader on" not grep -qi refresh "$DL/Folded.html"
     xdotool key ctrl+s
     check "a second file gets a name of its own" wait_for test -s "$DL/Folded-2.html"
+}; stop
+
+start "hand a page over" "$URL/framed" "Framed Page" && {
+    H=$R/gaze-hand
+    xdotool type yY
+    check "yY hands the page over under its title" wait_for said "Handed $H/Framed-Page.txt"
+    check "the file has the address first" [ "$(head -1 "$H/Framed-Page.txt")" = "$URL/framed" ]
+    check "the file has the page's text" grep -q OUTERWORD "$H/Framed-Page.txt"
+    check "the file names the one with the frames" grep -q "^Frames: $H/Framed-Page.mhtml" "$H/Framed-Page.txt"
+    check "that one has the frame's text" wait_for mhtml_has "$H/Framed-Page.mhtml" INNERWORD
+    check "only the owner reads the file" [ "$(stat -c %a "$H/Framed-Page.txt")" = 600 ]
+    check "only the owner opens the folder" [ "$(stat -c %a "$H")" = 700 ]
+    if command -v xclip >/dev/null; then
+        check "the path is on the clipboard" [ "$(xclip -o -selection clipboard 2>/dev/null)" = "$H/Framed-Page.txt" ]
+    fi
 }; stop
 
 start "the saved file" "file://$DL/Folded.html" "Folded" && {

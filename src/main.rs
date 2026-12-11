@@ -20,7 +20,7 @@ use std::rc::Rc;
 use webkit6::prelude::*;
 use webkit6::{
     AuthenticationRequest, AutoplayPolicy, CookieAcceptPolicy, CookiePersistentStorage, Credential, CredentialPersistence, Download, FileChooserRequest, FindOptions, LoadEvent,
-    NavigationPolicyDecision, NetworkSession, PolicyDecisionType, ResponsePolicyDecision, Settings,
+    NavigationPolicyDecision, NetworkSession, PolicyDecisionType, ResponsePolicyDecision, SaveMode, Settings,
     URISchemeRequest, UserContentFilter, UserContentFilterStore, UserContentInjectedFrames,
     UserContentManager, UserScript, UserScriptInjectionTime, UserStyleLevel, UserStyleSheet, WebContext, WebProcessTerminationReason, WebView, WebViewSessionState, WebsitePolicies,
 };
@@ -1117,6 +1117,59 @@ fn claude(shared: &Shared) {
         let text = v.map(|v| v.to_str().to_string()).unwrap_or_default();
         let said = start_claude(&terminal, &format!("{title}\n{uri}\n\n{text}\n"));
         set_message(&shared, &said);
+    });
+}
+
+/// The name of the file a page is handed over in: its title with a dash
+/// for each space, so the path is one word wherever it is pasted.
+fn hand_name(title: &str, uri: &str) -> String {
+    page_name(title, uri, "txt").replace(' ', "-")
+}
+
+/// yY: hand the page to a program that cannot see the tab, such as a
+/// Claude session in a terminal. The page's address, title and text go to
+/// a file only you can read, under the runtime folder, and the file's
+/// path goes to the clipboard. A page with frames gets a second file
+/// beside it, the whole page as MHTML, since a frame's text is not in the
+/// page's own text. The files go when you log out.
+fn hand(shared: &Shared) {
+    use std::io::Write;
+    use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
+    let Some(view) = current_view(&shared.borrow()) else { return };
+    let (uri, title) = {
+        let a = shared.borrow();
+        let t = a.tabs.current();
+        (t.map(|t| t.uri.clone()).unwrap_or_default(), t.map(|t| t.title.clone()).unwrap_or_default())
+    };
+    let Some(dir) = std::env::var_os("XDG_RUNTIME_DIR").map(|d| PathBuf::from(d).join("gaze-hand")) else {
+        set_message(shared, "No runtime folder to hand the page over in");
+        return;
+    };
+    if let Err(e) = std::fs::DirBuilder::new().recursive(true).mode(0o700).create(&dir) {
+        set_message(shared, &format!("{}: {}", dir.display(), e));
+        return;
+    }
+    let path = dir.join(hand_name(&title, &uri));
+    let shared = shared.clone();
+    let saver = view.clone();
+    let code = "JSON.stringify([document.body ? document.body.innerText : '', document.querySelectorAll('iframe,frame').length])";
+    run_js_then(&view, code, move |v| {
+        let (text, frames) = v.and_then(|v| serde_json::from_str::<(String, u32)>(v.to_str().as_str()).ok()).unwrap_or_default();
+        let whole = path.with_extension("mhtml");
+        let note = if frames > 0 { format!("Frames: {} (MHTML; the page has frames, and their text is in that file)\n", whole.display()) } else { String::new() };
+        let wrote = std::fs::OpenOptions::new().write(true).create(true).truncate(true).mode(0o600).open(&path)
+            .and_then(|mut f| f.write_all(format!("{uri}\n{title}\n{note}\n{text}\n").as_bytes()));
+        if let Err(e) = wrote {
+            set_message(&shared, &format!("{}: {}", path.display(), e));
+            return;
+        }
+        if frames > 0 {
+            saver.save_to_file(&gio::File::for_path(&whole), SaveMode::Mhtml, None::<&gio::Cancellable>, |_| {});
+        } else {
+            let _ = std::fs::remove_file(&whole);
+        }
+        clipboard().set_text(&path.display().to_string());
+        set_message(&shared, &format!("Handed {}", path.display()));
     });
 }
 
@@ -2676,6 +2729,7 @@ fn run_command(shared: &Shared, line: &str) {
         }
         "help" => { open_tab(shared, "gaze://help", false); }
         "claude" => claude(shared),
+        "hand" => hand(shared),
         "inspect" | "devtools" => with_view(shared, |v| { if let Some(i) = v.inspector() { i.show(); } }),
         "session-save" => { save_session(shared); set_message(shared, "Session saved"); }
         "quit" | "qa" | "wq" => quit(shared),
@@ -3272,6 +3326,7 @@ const COMMANDS: &[(&str, &str, &str)] = &[
     ("Other", "play [url]", "this page, or the address, in the video player"),
     ("Other", "video-page [url]", "the page of the video last sent to the player, or of the address, in a new tab: for its comments"),
     ("Other", "claude", "a Claude session about this page, in a new terminal window"),
+    ("Other", "hand", "the page's text to a file only you can read, and the file's path to the clipboard"),
     ("Other", "help", "this page"), ("Other", "inspect", "the web inspector"), ("Other", "session-save", ""), ("Other", "quit", ""),
 ];
 
@@ -3354,7 +3409,7 @@ paper size (<code>paper: a4</code>), zoom, scroll step, ad blocking, text size o
 
 #[cfg(test)]
 mod tests {
-    use super::{free_path, home_html, no_match, NO_MATCH, page_name, paper_name, phone_page, picked, picked_files, right_text, saved, sent_note, tabbar_markup, Tabs};
+    use super::{free_path, hand_name, home_html, no_match, NO_MATCH, page_name, paper_name, phone_page, picked, picked_files, right_text, saved, sent_note, tabbar_markup, Tabs};
 
     #[test]
     fn a_search_with_no_match_names_the_word() {
@@ -3390,6 +3445,12 @@ mod tests {
     }
 
     fn pdf_name(title: &str, uri: &str) -> String { page_name(title, uri, "pdf") }
+
+    #[test]
+    fn a_handed_page_has_a_path_without_spaces() {
+        assert_eq!(hand_name("Free will: a proof", "https://x.org"), "Free-will-a-proof.txt");
+        assert_eq!(hand_name("", "https://x.org/a"), "x.org.txt");
+    }
 
     #[test]
     fn tab_walks_on_among_several_commands() {
