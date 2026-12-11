@@ -177,7 +177,7 @@ The page's scripts are left out, and the file forbids scripts. It shows the page
 
 `yY` hands the page in the tab to a program that cannot see the tab, such as a Claude session in a terminal. The page's address, title and text go to a file, and the file's path goes to the clipboard. Paste the path where the page is needed.
 
-The file is in `gaze-hand` under your runtime folder (`$XDG_RUNTIME_DIR`). Only you can read it, and it goes when you log out. Handing the same page over again writes the same file anew.
+The file is in `gaze-hand` under your runtime folder (`$XDG_RUNTIME_DIR`). Only you can read it, and it goes when you log out. Handing the same page over again writes the same file anew. A page that names its views after `#` in the address gets one file per view.
 
 A page with frames gets a second file beside the first, the whole page as MHTML. A frame's text is not part of the page's own text, and the first file names the second. MHTML is built like a mail, so a mail reader such as Python's `email` gets the text out. Nothing is written until you press `yY`.
 

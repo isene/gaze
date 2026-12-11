@@ -1121,9 +1121,14 @@ fn claude(shared: &Shared) {
 }
 
 /// The name of the file a page is handed over in: its title with a dash
-/// for each space, so the path is one word wherever it is pasted.
+/// for each space, so the path is one word wherever it is pasted. The
+/// part of the address after `#` is added, so each view of a page that
+/// names its views there gets a file of its own.
 fn hand_name(title: &str, uri: &str) -> String {
-    page_name(title, uri, "txt").replace(' ', "-")
+    let name = page_name(title, uri, "txt").replace(' ', "-");
+    let part: String = uri.split_once('#').map(|(_, f)| f).unwrap_or("")
+        .chars().filter(|c| c.is_alphanumeric() || *c == '-' || *c == '_').take(40).collect();
+    if part.is_empty() { name } else { format!("{}-{}.txt", name.trim_end_matches(".txt"), part) }
 }
 
 /// yY: hand the page to a program that cannot see the tab, such as a
@@ -3450,6 +3455,8 @@ mod tests {
     fn a_handed_page_has_a_path_without_spaces() {
         assert_eq!(hand_name("Free will: a proof", "https://x.org"), "Free-will-a-proof.txt");
         assert_eq!(hand_name("", "https://x.org/a"), "x.org.txt");
+        assert_eq!(hand_name("Drive", "https://x.org/a#sync-flow"), "Drive-sync-flow.txt");
+        assert_eq!(hand_name("Drive", "https://x.org/a#../../etc"), "Drive-etc.txt");
     }
 
     #[test]
