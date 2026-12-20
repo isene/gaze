@@ -325,6 +325,11 @@ fn build(app: &gtk::Application) -> Shared {
 
     let settings = Settings::new();
     settings.set_enable_developer_extras(true);
+    // GAZE_CONSOLE=1 prints each page's console lines and script errors on
+    // the terminal gaze was started from, to find why a page gives up.
+    if std::env::var_os("GAZE_CONSOLE").is_some() {
+        settings.set_enable_write_console_messages_to_stdout(true);
+    }
     settings.set_enable_smooth_scrolling(false);
     settings.set_javascript_can_open_windows_automatically(false);
     // Without these three the microphone and the camera do not exist at
