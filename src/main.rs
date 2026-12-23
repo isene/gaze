@@ -2266,7 +2266,10 @@ fn paste_and_open(shared: &Shared, new_tab: bool) {
 fn quit(shared: &Shared) {
     save_session(shared);
     thaw(shared);
-    shared.borrow().ui.window.close();
+    // close() runs the close handler at once, and that handler saves the
+    // session; a borrow still open here made it panic at quit.
+    let window = shared.borrow().ui.window.clone();
+    window.close();
 }
 
 fn fold_current(shared: &Shared, on: Option<bool>) {
