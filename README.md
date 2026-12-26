@@ -230,6 +230,8 @@ Runtime: WebKitGTK 6.0 and GTK 4. Pages are painted on the graphics chip built i
 
 `GAZE_CONSOLE=1` prints each page's console lines and script errors on the terminal gaze was started from.
 
+`GAZE_FULL_RATE=1` lets a page draw at the screen's rate, 120 a second on a 120 Hz screen. WebKit holds pages near 60 otherwise, which is easier on the battery.
+
 The right end of the status bar shows the address and how far down the page you are, in percent. A page that fits the window shows no percent. Each tab keeps its place on the page when gaze quits and starts again.
 
 The status bar turns blue while the page in view loads, and goes back to grey when it is done.

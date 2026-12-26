@@ -338,6 +338,20 @@ fn build(app: &gtk::Application) -> Shared {
     settings.set_enable_media_stream(true);
     settings.set_enable_webrtc(true);
     settings.set_enable_media_capabilities(true);
+    // GAZE_FULL_RATE=1 lets a page draw at the screen's rate, 120 a second
+    // on a 120 Hz screen. WebKit holds pages near 60 otherwise, which is
+    // easier on the battery.
+    if std::env::var_os("GAZE_FULL_RATE").is_some() {
+        if let Some(list) = Settings::all_features() {
+            for i in 0..list.length() {
+                let Some(f) = list.get(i) else { continue };
+                if f.identifier().is_some_and(|id| id == "PreferPageRenderingUpdatesNear60FPS") {
+                    settings.set_feature_enabled(&f, false);
+                    debug("pages draw at the screen's rate");
+                }
+            }
+        }
+    }
 
     if let Some(ctx) = WebContext::default() {
         ctx.register_uri_scheme("gaze", serve_internal);

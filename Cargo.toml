@@ -1,6 +1,6 @@
 [package]
 name = "gaze"
-version = "0.3.76"
+version = "0.3.77"
 edition = "2021"
 description = "Looking out onto the web: a keyboard-driven browser around WebKitGTK"
 license = "Unlicense"
@@ -9,7 +9,7 @@ authors = ["Geir Isene <g@isene.com>"]
 
 [dependencies]
 gtk4 = { version = "0.11", features = ["v4_12"] }
-webkit6 = "0.6"
+webkit6 = { version = "0.6", features = ["v2_42"] }
 javascriptcore6 = "0.6"
 soup3 = "0.9"
 libc = "0.2"
