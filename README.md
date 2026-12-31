@@ -89,7 +89,7 @@ Logins live in `~/.gaze/sync/passwords`, one file sealed with ChaCha20-Poly1305 
 
 ## The phone
 
-gaze has a phone half in [nomad](https://github.com/isene/nomad/tree/master/apps/gaze). [Download it for Android (APK)](https://github.com/isene/nomad/releases/download/apk/gaze.apk); the [three steps to install it](https://isene.org/nomad/#get) are on the nomad page. The two share `~/.gaze/sync/` through Syncthing: the passwords, the bookmarks and the tabs sent across. The first start of gaze 0.3.28 moves the passwords and the bookmarks in there from `~/.gaze/`.
+gaze has a phone half in [nomad](https://github.com/isene/nomad/tree/master/apps/gaze). [Download it for Android (APK)](https://github.com/isene/nomad/releases/download/apk/gaze.apk); the [three steps to install it](https://isene.org/nomad/#get) are on the nomad page. The two share `~/.gaze/sync/` through [ferry](https://github.com/isene/ferry): the passwords, the bookmarks and the tabs sent across. The first start of gaze 0.3.28 moves the passwords and the bookmarks in there from `~/.gaze/`.
 
 `:send` opens the page you are on in gaze on the phone. A page the phone sends opens here as a background tab, and the status line says so.
 
@@ -244,7 +244,7 @@ The message at the bottom left can be selected with the mouse. Ctrl-c copies the
 
 - `~/.gaze/config.yml`: the settings. Home page, search engines, download folder, paper size, zoom and scroll step. Ad blocking, dark pages, text size of the bars (`font_size`, in pixels) and standing groups. `freeze`: the seconds the window may stay off screen before its pages stop running (60; 0 lets them run). They go on the moment it is back, and a tab that plays sound keeps them all running. A page that opens a sound output and plays nothing gets it put to sleep after three seconds, so a silent tab does not keep the speaker awake. gaze turns off WebKit's memory monitor, a thread that reads the memory use every 5 seconds; set `WEBKIT_DISABLE_MEMORY_PRESSURE_MONITOR` yourself to choose.
 - `~/.gaze/keys.yml`: the key bindings you changed.
-- `~/.gaze/sync/`: shared with the phone through Syncthing. `passwords` (the sealed logins), `bookmarks` (one per line), and `tabs/` (the tabs sent across, one file each, and `laptop`, the list of tabs open here).
+- `~/.gaze/sync/`: shared with the phone through ferry. `passwords` (the sealed logins), `bookmarks` (one per line), and `tabs/` (the tabs sent across, one file each, and `laptop`, the list of tabs open here).
 - `~/.gaze/dark`: the sites where dark pages differ from the default, one `<site> on` or `<site> off` per line.
 - `~/.gaze/history`: one line per visit, folded to one entry per page when read.
 - `~/.gaze/session.json`: the open tabs and groups, written when they change and read at start. Only the current tab loads at start; the others load when you go to them.

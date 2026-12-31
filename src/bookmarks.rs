@@ -1,7 +1,7 @@
 //! Bookmarks: one per line in `~/.gaze/sync/bookmarks`, the URL, a tab, the
 //! title. A plain text file you can edit by hand.
 //!
-//! The phone's gaze shares the file through Syncthing, so the list is
+//! The phone's gaze shares the file through ferry, so the list is
 //! read again whenever the file changed on disk.
 
 use std::path::PathBuf;

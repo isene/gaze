@@ -480,7 +480,7 @@ fn build(app: &gtk::Application) -> Shared {
     shared
 }
 
-/// The folder Syncthing shares with the phone: the passwords, the
+/// The folder ferry shares with the phone: the passwords, the
 /// bookmarks and the tabs sent across.
 fn sync_path() -> PathBuf { config::gaze_dir().join("sync") }
 
@@ -519,7 +519,7 @@ fn watch_tabs(shared: &Shared) {
     let Ok(monitor) = gio::File::for_path(&dir).monitor_directory(gio::FileMonitorFlags::WATCH_MOVES, gio::Cancellable::NONE) else { return };
     let s = shared.clone();
     monitor.connect_changed(move |_, _, _, event| {
-        // Syncthing writes a hidden file and renames it; a plain write
+        // ferry writes a hidden file and renames it; a plain write
         // is done when the writer closes it. A bare "created" may still
         // be empty, so it waits for one of those.
         if matches!(event, gio::FileMonitorEvent::ChangesDoneHint | gio::FileMonitorEvent::MovedIn | gio::FileMonitorEvent::Renamed) {
@@ -3251,7 +3251,7 @@ fn phone_page(list: &str) -> String {
             esc(url), esc(if title.is_empty() { url } else { title })))
     }).collect();
     if rows.is_empty() {
-        return "<h1>Phone tabs</h1><p>None yet. gaze on the phone shares its open tabs through Syncthing \
+        return "<h1>Phone tabs</h1><p>None yet. gaze on the phone shares its open tabs through ferry \
                 each time it leaves the screen.</p>".to_string();
     }
     format!("<h1>Phone tabs</h1><p>The pages open in gaze on the phone. <kbd>f</kbd> then the letters opens one.</p>\
@@ -3428,7 +3428,7 @@ to <code>~/.gaze/adblock/hosts</code> and compiles it into a WebKit content filt
 <p><code>~/.gaze/config.yml</code>: home page, search engine, more search engines by keyword (<code>engines</code>), download folder,
 paper size (<code>paper: a4</code>), zoom, scroll step, ad blocking, text size of the bars.
 <code>~/.gaze/keys.yml</code>: your key changes. <code>~/.gaze/sync/bookmarks</code>: one per line.
-<code>~/.gaze/sync/</code>: shared with the phone's gaze through Syncthing (passwords, bookmarks, tabs sent across, the tabs open here).
+<code>~/.gaze/sync/</code>: shared with the phone's gaze through ferry (passwords, bookmarks, tabs sent across, the tabs open here).
 <code>~/.gaze/session.json</code>: the open tabs and groups.</p>
 </div></div>
 "#, logo = LOGO, ver = env!("CARGO_PKG_VERSION"), cards = cards)
